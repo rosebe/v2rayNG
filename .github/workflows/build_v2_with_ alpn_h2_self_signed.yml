@@ -263,16 +263,24 @@ jobs:
           echo "Xray_Version_y=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_y byte =' | awk '{print $4}') " >> $GITHUB_ENV
           echo "Xray_Version_z=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_z byte =' | awk '{print $4}') " >> $GITHUB_ENV
 
-          sed -i -E 's/(versionCode = )684/\1687/; s/(versionName = "1.10.)32"/\135"/' ${{ github.workspace }}/V2rayNG/app/build.gradle.kts
-          cp ${{ github.workspace }}/V2rayNG/app/build.gradle.kts ./build.gradle.tmp
-          sed -i 's/\"//g' ./build.gradle.tmp
-          echo "NG_VERSION=$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}')" >> $GITHUB_ENV
-          echo "NG_VERSION: ${{ env.NG_VERSION }}"
           
-          echo "ASSET_NAME=v2rayNG_v$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}')" >> $GITHUB_ENV
-          echo "TAG_NAME=v$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}').$(((`date -d "$(date "+%Y-%m-%d %H:%M:%S")" +%s`*1000+10#`date "+%N"`/1000000)/1000))" >> $GITHUB_ENV
-          echo "RELEASE_NAME=v2rayNG_v$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}') build on ${{ env.BUILD_TIME }}" >> $GITHUB_ENV
-          rm -rf ./build.gradle.tmp
+          #cp ${{ github.workspace }}/V2rayNG/app/build.gradle.kts ./build.gradle.tmp
+          #sed -i 's/\"//g' ./build.gradle.tmp
+          #echo "NG_VERSION=$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}')" >> $GITHUB_ENV
+          #echo "NG_VERSION: ${{ env.NG_VERSION }}"
+                    
+          NG_VER=$(grep -E '^\s*versionName\s*=' /home/runner/work/v2rayNG/v2rayNG/V2rayNG/app/build.gradle.kts | head -n 1 | awk -F'"' '{print $2}')
+          echo "NG_VERSION=${NG_VER}" >> $GITHUB_ENV
+          echo "NG_VERSION: ${NG_VER}"
+          
+          echo "ASSET_NAME=v2rayNG_v${NG_VER}" >> $GITHUB_ENV
+          echo "TAG_NAME=v${NG_VER}.$(date +%s)" >> $GITHUB_ENV
+          echo "RELEASE_NAME=v2rayNG_v${NG_VER} build on ${{ env.BUILD_TIME }}" >> $GITHUB_ENV
+         
+          #echo "ASSET_NAME=v2rayNG_v$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}')" >> $GITHUB_ENV
+          #echo "TAG_NAME=v$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}').$(((`date -d "$(date "+%Y-%m-%d %H:%M:%S")" +%s`*1000+10#`date "+%N"`/1000000)/1000))" >> $GITHUB_ENV
+          #echo "RELEASE_NAME=v2rayNG_v$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}') build on ${{ env.BUILD_TIME }}" >> $GITHUB_ENV
+          #rm -rf ./build.gradle.tmp
     
     - name: List Build dependencies files
       run: |
