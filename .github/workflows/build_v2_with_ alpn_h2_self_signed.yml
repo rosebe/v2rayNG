@@ -28,6 +28,7 @@ env:
   SIGNINGKEYBASE64: ${{ secrets.SIGNINGKEYBASE64 }}
   # 在这里添加全局环境变量
   #FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  NDK_VERSION: '30.0.16248370'
 
   
 jobs:
@@ -54,17 +55,23 @@ jobs:
 
     - name: Install NDK
       run: |
-        echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+        #echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+        #  --channel=3 \
+        #  --install "ndk;30.0.16248370"
+        ##  --install "ndk;29.0.13113456"
+        #echo "NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> $GITHUB_ENV
+        #echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> $GITHUB_ENV
+        ##echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.13599879" >> $GITHUB_ENV
+        ##echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.13599879" >> $GITHUB_ENV
+        #sed -i '10i\
+        #\
+        #    ndkVersion = "30.0.16248370"' ${{ github.workspace }}/V2rayNG/app/build.gradle.kts
+        
+        echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
           --channel=3 \
-          --install "ndk;30.0.16248370"
-        #  --install "ndk;29.0.13113456"
-        echo "NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> $GITHUB_ENV
-        echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> $GITHUB_ENV
-        #echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.13599879" >> $GITHUB_ENV
-        #echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.13599879" >> $GITHUB_ENV
-        sed -i '10i\
-        \
-            ndkVersion = "30.0.16248370"' ${{ github.workspace }}/V2rayNG/app/build.gradle.kts    
+          --install "ndk;$NDK_VERSION"
+        echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> $GITHUB_ENV
+        echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> $GITHUB_ENV
         
     - name: Patch AndroidLibXrayLite TO ALPN_h2_v2
       run: |
@@ -132,7 +139,7 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
-        #go-version: '1.27.4'
+        #go-version: '1.27.5'
         #go-version-file: '${{ github.workspace }}/AndroidLibXrayLite/go.mod'
         check-latest: true
         cache: true     ##default
@@ -177,7 +184,11 @@ jobs:
         #sed -i "s/go 1.22.2/go 1.22.4/" go.mod
         sed -i "s/github.com\/rosebe\/xray-core 994e87cbe103/github.com\/rosebe\/xray-core ${{ github.event.inputs.XRAY_CORE_VERSION }}/" go.mod
         sed -i "s/core.Version())/core.Version() + \" Rosebe_alpn_h2 @${{ github.event.inputs.XRAY_CORE_VERSION }}, build on ${{ env.BUILD_TIME }}, by Golang ${{ env.GOLANG-VERSION }}. \")/" libv2ray_main.go                                                                                                                   
-       
+        
+        # 适应新版xray结构
+        sed -i 's|corestats "github.com/xtls/xray-core/features/stats"|corestats "github.com/xtls/xray-core/app/stats"|g' libv2ray_main.go libv2ray_utils.go
+
+        
         ## Lock gvisor version to a specific revision
         ###go mod edit -replace=gvisor.dev/gvisor=gvisor.dev/gvisor@v0.0.0-20231020174304-b8a429915ff1
         
@@ -244,28 +255,41 @@ jobs:
     
     - name: List xray path
       run: |
-        find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep ${{ github.event.inputs.XRAY_CORE_VERSION }}/core/core.go
-        echo "Xray_Source_Path=$(find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep ${{ github.event.inputs.XRAY_CORE_VERSION }}/core/core.go | awk '{print $2}' )" >> $GITHUB_ENV
-        find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep core/core.go
+        #find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep ${{ github.event.inputs.XRAY_CORE_VERSION }}/core/core.go
+        #echo "Xray_Source_Path=$(find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep ${{ github.event.inputs.XRAY_CORE_VERSION }}/core/core.go | awk '{print $2}' )" >> $GITHUB_ENV
+        #find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep core/core.go
+        
+        find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep ${{ github.event.inputs.XRAY_CORE_VERSION }}/common/version/version.go
+        echo "Xray_Source_Path=$(find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep ${{ github.event.inputs.XRAY_CORE_VERSION }}/common/version/version.go | awk '{print $2}' )" >> $GITHUB_ENV
+        find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep common/version/version.go
         
     - name: Set variables
       id: step_one
       shell: bash
       run: |
-          echo "Xray_Version_x=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_x byte =' | awk '{print $4}') " >> $GITHUB_ENV
-          echo "Xray_Version_y=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_y byte =' | awk '{print $4}') " >> $GITHUB_ENV
-          echo "Xray_Version_z=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_z byte =' | awk '{print $4}') " >> $GITHUB_ENV
+          #echo "Xray_Version_x=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_x byte =' | awk '{print $4}') " >> $GITHUB_ENV
+          #echo "Xray_Version_y=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_y byte =' | awk '{print $4}') " >> $GITHUB_ENV
+          #echo "Xray_Version_z=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_z byte =' | awk '{print $4}') " >> $GITHUB_ENV
 
-          sed -i -E 's/(versionCode = )684/\1687/; s/(versionName = "1.10.)32"/\135"/' ${{ github.workspace }}/V2rayNG/app/build.gradle.kts
-          cp ${{ github.workspace }}/V2rayNG/app/build.gradle.kts ./build.gradle.tmp
-          sed -i 's/\"//g' ./build.gradle.tmp
-          echo "NG_VERSION=$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}')" >> $GITHUB_ENV
-          echo "NG_VERSION: ${{ env.NG_VERSION }}"
+          echo "Xray_Version=v$(grep -E '^\s*(Major|Minor|Patch)\s+' "${{ env.Xray_Source_Path }}" | grep -oE '[0-9]+' | paste -sd. -) " >> $GITHUB_ENV
           
-          echo "ASSET_NAME=v2rayNG_v$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}')" >> $GITHUB_ENV
-          echo "TAG_NAME=v$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}').$(((`date -d "$(date "+%Y-%m-%d %H:%M:%S")" +%s`*1000+10#`date "+%N"`/1000000)/1000))" >> $GITHUB_ENV
-          echo "RELEASE_NAME=v2rayNG_v$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}') build on ${{ env.BUILD_TIME }}" >> $GITHUB_ENV
-          rm -rf ./build.gradle.tmp
+          #cp ${{ github.workspace }}/V2rayNG/app/build.gradle.kts ./build.gradle.tmp
+          #sed -i 's/\"//g' ./build.gradle.tmp
+          #echo "NG_VERSION=$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}')" >> $GITHUB_ENV
+          #echo "NG_VERSION: ${{ env.NG_VERSION }}"
+                    
+          NG_VER=$(grep -E '^\s*versionName\s*=' /home/runner/work/v2rayNG/v2rayNG/V2rayNG/app/build.gradle.kts | head -n 1 | awk -F'"' '{print $2}')
+          echo "NG_VERSION=${NG_VER}" >> $GITHUB_ENV
+          echo "NG_VERSION: ${NG_VER}"
+          
+          echo "ASSET_NAME=v2rayNG_v${NG_VER}" >> $GITHUB_ENV
+          echo "TAG_NAME=v${NG_VER}.$(date +%s)" >> $GITHUB_ENV
+          echo "RELEASE_NAME=v2rayNG_v${NG_VER} build on ${{ env.BUILD_TIME }}" >> $GITHUB_ENV
+         
+          #echo "ASSET_NAME=v2rayNG_v$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}')" >> $GITHUB_ENV
+          #echo "TAG_NAME=v$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}').$(((`date -d "$(date "+%Y-%m-%d %H:%M:%S")" +%s`*1000+10#`date "+%N"`/1000000)/1000))" >> $GITHUB_ENV
+          #echo "RELEASE_NAME=v2rayNG_v$(cat ./build.gradle.tmp | grep versionName | grep -v versionNameSuffix |grep -v variant.versionName | awk '{print $3}') build on ${{ env.BUILD_TIME }}" >> $GITHUB_ENV
+          #rm -rf ./build.gradle.tmp
     
     - name: List Build dependencies files
       run: |
@@ -321,7 +345,8 @@ jobs:
         
         #./gradlew assembleRelease
         #./gradlew licenseFdroidReleaseReport --no-daemon
-        ./gradlew assembleRelease --no-daemon \
+        #./gradlew assembleRelease --no-daemon \
+        ./gradlew assembleRelease --no-daemon -PNDK_VERSION="$NDK_VERSION"\
             "-Pandroid.injected.signing.store.file=$PWD/app/release.jks" \
             "-Pandroid.injected.signing.store.password=${{ secrets.KEYSTOREPASSWORD }}" \
             "-Pandroid.injected.signing.key.alias=${{ secrets.ALIAS }}" \
@@ -389,7 +414,7 @@ jobs:
                
                ### Androidapi 24
 
-              - [ ] [Xray core ( __Rosebe__ )](https://github.com/rosebe/Xray-core/commit/${{ github.event.inputs.XRAY_CORE_VERSION }}) version or commit ID =>> V${{ env.Xray_Version_x }}.${{ env.Xray_Version_y }}.${{ env.Xray_Version_z }} @${{ github.event.inputs.XRAY_CORE_VERSION }}
+              - [ ] [Xray core ( __Rosebe__ )](https://github.com/rosebe/Xray-core/commit/${{ github.event.inputs.XRAY_CORE_VERSION }}) version or commit ID =>> ${{ env.Xray_Version }} @${{ github.event.inputs.XRAY_CORE_VERSION }}
               
               
               "
