@@ -186,7 +186,7 @@ jobs:
         sed -i "s/core.Version())/core.Version() + \" Rosebe_alpn_h2 @${{ github.event.inputs.XRAY_CORE_VERSION }}, build on ${{ env.BUILD_TIME }}, by Golang ${{ env.GOLANG-VERSION }}. \")/" libv2ray_main.go                                                                                                                   
         
         # 适应新版xray结构
-        sed -i 's|corestats "github.com/xtls/xray-core/features/stats"|corestats "github.com/xtls/xray-core/app/stats"|g' libv2ray_main.go libv2ray_utils.go
+        #sed -i 's|corestats "github.com/xtls/xray-core/features/stats"|corestats "github.com/xtls/xray-core/app/stats"|g' libv2ray_main.go libv2ray_utils.go
 
         
         ## Lock gvisor version to a specific revision
