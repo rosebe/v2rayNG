@@ -185,11 +185,11 @@ jobs:
         #sed -i "s/go 1.22.2/go 1.22.4/" go.mod
 
         # 适应新版xray结构
-        rm -f go.mod libv2ray_utils.go libv2ray_main.go
-        wget https://raw.githubusercontent.com/eliotcougar/AndroidLibXrayLite/ee92a9c5d1b63a81629540ac3b259d73402ad14c/go.mod
+        rm -f libv2ray_utils.go libv2ray_main.go
+        #wget https://raw.githubusercontent.com/eliotcougar/AndroidLibXrayLite/ee92a9c5d1b63a81629540ac3b259d73402ad14c/go.mod
         wget https://raw.githubusercontent.com/eliotcougar/AndroidLibXrayLite/ee92a9c5d1b63a81629540ac3b259d73402ad14c/libv2ray_utils.go
         wget https://raw.githubusercontent.com/eliotcougar/AndroidLibXrayLite/ee92a9c5d1b63a81629540ac3b259d73402ad14c/libv2ray_main.go
-        printf "\nreplace https://github.com => https://github.com 994e87cbe103\n" >> go.mod && go mod tidy
+        #printf "\nreplace https://github.com => https://github.com 994e87cbe103\n" >> go.mod && go mod tidy
         
         sed -i "s/github.com\/rosebe\/xray-core 994e87cbe103/github.com\/rosebe\/xray-core ${{ github.event.inputs.XRAY_CORE_VERSION }}/" go.mod
         sed -i "s/core.Version())/core.Version() + \" Rosebe_alpn_h2 @${{ github.event.inputs.XRAY_CORE_VERSION }}, build on ${{ env.BUILD_TIME }}, by Golang ${{ env.GOLANG-VERSION }}. \")/" libv2ray_main.go                                                                                                                   
