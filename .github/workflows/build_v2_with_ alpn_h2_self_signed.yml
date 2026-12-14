@@ -187,7 +187,7 @@ jobs:
         
         # 适应新版xray结构
         sed -i 's|corestats "github.com/xtls/xray-core/features/stats"|corestats "github.com/xtls/xray-core/app/stats"|g' libv2ray_main.go libv2ray_utils.go
-
+        cat libv2ray_main.go
         
         ## Lock gvisor version to a specific revision
         ###go mod edit -replace=gvisor.dev/gvisor=gvisor.dev/gvisor@v0.0.0-20231020174304-b8a429915ff1
