@@ -251,18 +251,23 @@ jobs:
     
     - name: List xray path
       run: |
-        find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep ${{ github.event.inputs.XRAY_CORE_VERSION }}/core/core.go
-        echo "Xray_Source_Path=$(find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep ${{ github.event.inputs.XRAY_CORE_VERSION }}/core/core.go | awk '{print $2}' )" >> $GITHUB_ENV
-        find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep core/core.go
+        #find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep ${{ github.event.inputs.XRAY_CORE_VERSION }}/core/core.go
+        #echo "Xray_Source_Path=$(find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep ${{ github.event.inputs.XRAY_CORE_VERSION }}/core/core.go | awk '{print $2}' )" >> $GITHUB_ENV
+        #find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep core/core.go
+        
+        find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep ${{ github.event.inputs.XRAY_CORE_VERSION }}/common/version/version.go
+        echo "Xray_Source_Path=$(find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep ${{ github.event.inputs.XRAY_CORE_VERSION }}/common/version/version.go | awk '{print $2}' )" >> $GITHUB_ENV
+        find /home/runner/go/pkg/mod/github.com/  -type f -exec du -h {} \; | grep common/version/version.go
         
     - name: Set variables
       id: step_one
       shell: bash
       run: |
-          echo "Xray_Version_x=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_x byte =' | awk '{print $4}') " >> $GITHUB_ENV
-          echo "Xray_Version_y=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_y byte =' | awk '{print $4}') " >> $GITHUB_ENV
-          echo "Xray_Version_z=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_z byte =' | awk '{print $4}') " >> $GITHUB_ENV
+          #echo "Xray_Version_x=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_x byte =' | awk '{print $4}') " >> $GITHUB_ENV
+          #echo "Xray_Version_y=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_y byte =' | awk '{print $4}') " >> $GITHUB_ENV
+          #echo "Xray_Version_z=$(cat ${{ env.Xray_Source_Path }} | grep 'Version_z byte =' | awk '{print $4}') " >> $GITHUB_ENV
 
+          echo "Xray_Version=v$(grep -E '^\s*(Major|Minor|Patch)\s+' "${{ env.Xray_Source_Path }}" | grep -oE '[0-9]+' | paste -sd. -) " >> $GITHUB_ENV
           
           #cp ${{ github.workspace }}/V2rayNG/app/build.gradle.kts ./build.gradle.tmp
           #sed -i 's/\"//g' ./build.gradle.tmp
@@ -405,7 +410,7 @@ jobs:
                
                ### Androidapi 24
 
-              - [ ] [Xray core ( __Rosebe__ )](https://github.com/rosebe/Xray-core/commit/${{ github.event.inputs.XRAY_CORE_VERSION }}) version or commit ID =>> V${{ env.Xray_Version_x }}.${{ env.Xray_Version_y }}.${{ env.Xray_Version_z }} @${{ github.event.inputs.XRAY_CORE_VERSION }}
+              - [ ] [Xray core ( __Rosebe__ )](https://github.com/rosebe/Xray-core/commit/${{ github.event.inputs.XRAY_CORE_VERSION }}) version or commit ID =>> ${{ env.Xray_Version }} @${{ github.event.inputs.XRAY_CORE_VERSION }}
               
               
               "
