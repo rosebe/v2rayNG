@@ -10,10 +10,14 @@ import androidx.compose.runtime.remember
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
+import com.v2ray.ang.ui.tv.about.TvAboutActivity
 import com.v2ray.ang.ui.tv.assets.TvUserAssetActivity
+import com.v2ray.ang.ui.tv.backup.TvBackupActivity
+import com.v2ray.ang.ui.tv.logcat.TvLogcatActivity
 import com.v2ray.ang.ui.tv.perappproxy.TvPerAppProxyActivity
 import com.v2ray.ang.ui.tv.settings.TvSettingsActivity
 import com.v2ray.ang.ui.tv.subscription.TvSubSettingActivity
+import com.v2ray.ang.ui.tv.updates.TvCheckUpdateActivity
 import com.v2ray.ang.vm.MainViewModel
 import com.v2ray.ang.ui.tv.routing.TvRoutingSettingActivity
 import com.v2ray.ang.ui.tv.scanner.TvQrScanContract
@@ -35,11 +39,15 @@ class TvMainActivity : MainActivity() {
                 if (action == MainAction.ImportQRcode) qrScanner.launch(Unit) else onAction(action)
             }) { destination ->
                 val activityClass = when (destination) {
+                    MainDestination.BackupRestore -> TvBackupActivity::class.java
+                    MainDestination.Logcat -> TvLogcatActivity::class.java
                     MainDestination.PerAppProxy -> TvPerAppProxyActivity::class.java
                     MainDestination.Routing -> TvRoutingSettingActivity::class.java
+                    MainDestination.About -> TvAboutActivity::class.java
                     MainDestination.Settings -> TvSettingsActivity::class.java
                     MainDestination.Subscriptions -> TvSubSettingActivity::class.java
                     MainDestination.UserAssets -> TvUserAssetActivity::class.java
+                    MainDestination.CheckUpdate -> TvCheckUpdateActivity::class.java
                     else -> return@TvMainScreen onNavigate(destination)
                 }
                 settingsActivityLauncher.launch(Intent(this, activityClass))
