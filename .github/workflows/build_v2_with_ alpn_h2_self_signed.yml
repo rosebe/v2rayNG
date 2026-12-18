@@ -190,6 +190,7 @@ jobs:
         wget https://raw.githubusercontent.com/eliotcougar/AndroidLibXrayLite/ee92a9c5d1b63a81629540ac3b259d73402ad14c/libv2ray_utils.go
         wget https://raw.githubusercontent.com/eliotcougar/AndroidLibXrayLite/ee92a9c5d1b63a81629540ac3b259d73402ad14c/libv2ray_main.go
         printf "\nreplace github.com/xtls/xray-core => github.com/rosebe/xray-core 994e87cbe103\n" >> go.mod
+        perl -i -0pe 's/func init\(\) \{\s*coreapplog\.HandlerCreators\[coreapplog\.LogType_Console\].*?core\.ProxyOutbounds\[name\] = creator\s*\}\s*\}\n*//s' libv2ray_main.go
         
         sed -i "s/github.com\/rosebe\/xray-core 994e87cbe103/github.com\/rosebe\/xray-core ${{ github.event.inputs.XRAY_CORE_VERSION }}/" go.mod
         sed -i "s/core.Version())/core.Version() + \" Rosebe_alpn_h2 @${{ github.event.inputs.XRAY_CORE_VERSION }}, build on ${{ env.BUILD_TIME }}, by Golang ${{ env.GOLANG-VERSION }}. \")/" libv2ray_main.go                                                                                                                   
