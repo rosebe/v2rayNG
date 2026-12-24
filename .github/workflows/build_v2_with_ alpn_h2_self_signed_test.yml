@@ -348,6 +348,7 @@ jobs:
         echo "$SIGNINGKEYBASE64" | base64 --decode > app/release.jks
     
     - name: Run unit tests
+      id: unit_tests
       working-directory: ${{ github.workspace }}/V2rayNG
       run: ./gradlew testPlaystoreDebugUnitTest --no-daemon -PNDK_VERSION="$NDK_VERSION" --stacktrace
 
@@ -361,6 +362,7 @@ jobs:
         retention-days: 7    
         
     - name: Build APK
+      id: build_apk
       working-directory: ${{ github.workspace }}/V2rayNG
       run: |
         #./gradlew build --no-daemon
@@ -457,3 +459,93 @@ jobs:
         overwrite: true
         file_glob: true
         #prerelease: true
+    
+    - name: Run Unit Tests & Build Check Summary
+      if: always()
+      run: |
+        # 1. 解析 JUnit XML 测试报告（统计数字 + 提取失败详情）
+        python3 - << 'PYEOF' > /tmp/test_summary_vars.sh
+        import glob, xml.etree.ElementTree as ET, shlex
+
+        xml_files = glob.glob("${{ github.workspace }}/V2rayNG/app/build/test-results/testPlaystoreDebugUnitTest/TEST-*.xml")
+        if not xml_files:
+            metrics = "No test report generated"
+            failed_md = ""
+        else:
+            total = failures = errors = skipped = 0
+            failed_cases = []
+            for f in xml_files:
+                try:
+                    root = ET.parse(f).getroot()
+                    suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
+                    for s in suites:
+                        total += int(s.attrib.get("tests", 0))
+                        failures += int(s.attrib.get("failures", 0))
+                        errors += int(s.attrib.get("errors", 0))
+                        skipped += int(s.attrib.get("skipped", 0))
+                        for tc in s.findall("testcase"):
+                            err_node = tc.find("failure")
+                            if err_node is None:
+                                err_node = tc.find("error")
+                            if err_node is not None:
+                                cls = tc.attrib.get("classname", "UnknownClass").split(".")[-1]
+                                name = tc.attrib.get("name", "unknownTest")
+                                msg = err_node.attrib.get("message") or (err_node.text or "").strip().splitlines()[0] if (err_node.attrib.get("message") or (err_node.text or "").strip()) else "No error message"
+                                failed_cases.append(f"- **`{cls}.{name}`**: `{msg[:200]}`")
+                except Exception:
+                    pass
+            failed = failures + errors
+            passed = max(0, total - failed - skipped)
+            metrics = f"Total: {total} | Passed: {passed} | Failed: {failed} | Skipped: {skipped}"
+            failed_md = "\n".join(failed_cases)
+
+        print(f"TEST_METRICS={shlex.quote(metrics)}")
+        print(f"FAILED_DETAILS={shlex.quote(failed_md)}")
+        PYEOF
+
+        source /tmp/test_summary_vars.sh
+
+        # 2. 判断各个关键步骤的执行状态
+        TEST_STATUS="⏭️ Skipped"
+        if [ "${{ steps.unit_tests.outcome }}" == "success" ]; then
+          TEST_STATUS="✅ Passed (${TEST_METRICS})"
+        elif [ "${{ steps.unit_tests.outcome }}" == "failure" ]; then
+          TEST_STATUS="❌ Failed (${TEST_METRICS})"
+        fi
+
+        BUILD_STATUS="⏭️ Skipped"
+        if [ "${{ steps.build_apk.outcome }}" == "success" ]; then
+          BUILD_STATUS="✅ Success"
+        elif [ "${{ steps.build_apk.outcome }}" == "failure" ]; then
+          BUILD_STATUS="❌ Failed"
+        fi
+
+        # 3. 统计生成的 APK 文件名
+        APK_LIST=$(find "${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/" -name "*.apk" -exec basename {} \; 2>/dev/null | tr '\n' ' ')
+        if [ -z "$APK_LIST" ]; then
+          APK_LIST="None"
+        fi
+
+        # 4. 渲染 Markdown 表格到 GitHub Actions 控制页面
+        cat << EOF >> $GITHUB_STEP_SUMMARY
+        ## 🚀 Run Unit Tests & Build Check Summary
+
+        | 检查项目 (Check Item) | 状态 / 详情 (Status / Details) |
+        | :--- | :--- |
+        | **单元测试 (Unit Tests)** | ${TEST_STATUS} |
+        | **APK 打包 (Playstore Release)** | ${BUILD_STATUS} |
+        | **v2rayNG 版本** | \`v${{ env.NG_VERSION }}\` |
+        | **Xray-core 版本** | \`${{ env.Xray_Version }} @${{ github.event.inputs.XRAY_CORE_VERSION }}\` |
+        | **Golang 编译器** | \`Go ${{ env.GOLANG-VERSION }}\` |
+        | **生成产物 (APKs)** | \`${APK_LIST}\` |
+        | **构建时间 (Asia/Shanghai)** | \`${{ env.BUILD_TIME }}\` |
+        EOF
+
+        # 5. 如果存在失败的单元测试，追加失败列表到表格下方
+        if [ -n "$FAILED_DETAILS" ]; then
+          cat << EOF >> $GITHUB_STEP_SUMMARY
+
+        ### ❌ 失败的单元测试详情 (Failed Test Cases)
+        ${FAILED_DETAILS}
+        EOF
+        fi
