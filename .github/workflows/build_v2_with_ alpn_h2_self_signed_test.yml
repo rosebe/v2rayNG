@@ -372,7 +372,7 @@ jobs:
             if "name" in elem.attrib
         }
 
-        # 2. 遍历所有多语言 values-*/strings.xml，按行精准移除多余的 <string> 标签（支持跨行字符串）
+        # 2. 遍历所有多语言 values-*/strings.xml，按行精准移除多余的 <string> 标签
         pattern = re.compile(r'^[ \t]*<string\b[^>]*\bname="([^"]+)"[^>]*>.*?</string>[ \t]*\r?\n?', re.MULTILINE | re.DOTALL)
 
         removed_total = 0
@@ -380,26 +380,23 @@ jobs:
             with open(file_path, "r", encoding="utf-8") as f:
                 content = f.read()
 
-            removed_in_file = 0
+            removed_count = [0]
             def replacer(match):
-                nonlocal removed_in_file
-                key = match.group(1)
-                if key not in valid_keys:
-                    removed_in_file += 1
+                if match.group(1) not in valid_keys:
+                    removed_count[0] += 1
                     return ""
                 return match.group(0)
 
             new_content = pattern.sub(replacer, content)
-            if removed_in_file > 0:
+            if removed_count[0] > 0:
                 with open(file_path, "w", encoding="utf-8") as f:
                     f.write(new_content)
                 rel_path = os.path.relpath(file_path, "${{ github.workspace }}")
-                print(f"Cleaned {removed_in_file} extra string(s) from {rel_path}")
-                removed_total += removed_in_file
+                print(f"Cleaned {removed_count[0]} extra string(s) from {rel_path}")
+                removed_total += removed_count[0]
 
         print(f"Total extra translations cleaned: {removed_total}")
         PYEOF
-
     
     - name: Run unit tests
       id: unit_tests
