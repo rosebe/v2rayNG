@@ -333,7 +333,7 @@ jobs:
         sed -i 's/applicationId = "com.v2ray.ang"/applicationId = "com.v2ray.ang.test"/' V2rayNG/app/build.gradle.kts
         echo "Package name changed to com.v2ray.ang.test"
 
-    
+        
     - name: Prepare Gradle and Signing
       run: |
         sed -i "s/gradle-9.6.0-bin.zip/gradle-9.8.0-bin.zip/" ${{ github.workspace }}/V2rayNG/gradle/wrapper/gradle-wrapper.properties
@@ -354,6 +354,52 @@ jobs:
         chmod 755 gradlew
         
         echo "$SIGNINGKEYBASE64" | base64 --decode > app/release.jks
+    
+    - name: Clean extra translations in strings.xml
+      run: |
+        python3 - << 'PYEOF'
+        import glob, os, re
+        import xml.etree.ElementTree as ET
+
+        res_dir = "${{ github.workspace }}/V2rayNG/app/src/main/res"
+        default_file = os.path.join(res_dir, "values", "strings.xml")
+
+        # 1. 提取默认语言中的所有合法 string name
+        tree = ET.parse(default_file)
+        valid_keys = {
+            elem.attrib["name"]
+            for elem in tree.getroot().findall("string")
+            if "name" in elem.attrib
+        }
+
+        # 2. 遍历所有多语言 values-*/strings.xml，按行精准移除多余的 <string> 标签（支持跨行字符串）
+        pattern = re.compile(r'^[ \t]*<string\b[^>]*\bname="([^"]+)"[^>]*>.*?</string>[ \t]*\r?\n?', re.MULTILINE | re.DOTALL)
+
+        removed_total = 0
+        for file_path in sorted(glob.glob(os.path.join(res_dir, "values-*", "strings.xml"))):
+            with open(file_path, "r", encoding="utf-8") as f:
+                content = f.read()
+
+            removed_in_file = 0
+            def replacer(match):
+                nonlocal removed_in_file
+                key = match.group(1)
+                if key not in valid_keys:
+                    removed_in_file += 1
+                    return ""
+                return match.group(0)
+
+            new_content = pattern.sub(replacer, content)
+            if removed_in_file > 0:
+                with open(file_path, "w", encoding="utf-8") as f:
+                    f.write(new_content)
+                rel_path = os.path.relpath(file_path, "${{ github.workspace }}")
+                print(f"Cleaned {removed_in_file} extra string(s) from {rel_path}")
+                removed_total += removed_in_file
+
+        print(f"Total extra translations cleaned: {removed_total}")
+        PYEOF
+
     
     - name: Run unit tests
       id: unit_tests
@@ -382,21 +428,20 @@ jobs:
         #./gradlew assembleRelease --no-daemon \
         
         #./gradlew assembleRelease --no-daemon -PNDK_VERSION="$NDK_VERSION"\
-        #    "-Pandroid.injected.signing.store.file=$PWD/app/release.jks" \
-        #    "-Pandroid.injected.signing.store.password=${{ secrets.KEYSTOREPASSWORD }}" \
-        #    "-Pandroid.injected.signing.key.alias=${{ secrets.ALIAS }}" \
-        #    "-Pandroid.injected.signing.key.password=${{ secrets.KEYPASSWORD }}"
-      
         ./gradlew assemblePlaystoreRelease --no-daemon -PNDK_VERSION="$NDK_VERSION" \
-            -x lintVitalAnalyzePlaystoreRelease \
-            -x lintVitalReportPlaystoreRelease \
-            -x lintVitalPlaystoreRelease \
             "-Pandroid.injected.signing.store.file=$PWD/app/release.jks" \
             "-Pandroid.injected.signing.store.password=${{ secrets.KEYSTOREPASSWORD }}" \
             "-Pandroid.injected.signing.key.alias=${{ secrets.ALIAS }}" \
             "-Pandroid.injected.signing.key.password=${{ secrets.KEYPASSWORD }}"
-
       
+        #./gradlew assemblePlaystoreRelease --no-daemon -PNDK_VERSION="$NDK_VERSION" \
+        #    -x lintVitalAnalyzePlaystoreRelease \
+        #    -x lintVitalReportPlaystoreRelease \
+        #    -x lintVitalPlaystoreRelease \
+        #    "-Pandroid.injected.signing.store.file=$PWD/app/release.jks" \
+        #    "-Pandroid.injected.signing.store.password=${{ secrets.KEYSTOREPASSWORD }}" \
+        #    "-Pandroid.injected.signing.key.alias=${{ secrets.ALIAS }}" \
+        #    "-Pandroid.injected.signing.key.password=${{ secrets.KEYPASSWORD }}"
       #env:
         #ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
            
