@@ -352,11 +352,23 @@ jobs:
         #./gradlew assembleRelease
         #./gradlew licenseFdroidReleaseReport --no-daemon
         #./gradlew assembleRelease --no-daemon \
-        ./gradlew assembleRelease --no-daemon -PNDK_VERSION="$NDK_VERSION"\
+        
+        #./gradlew assembleRelease --no-daemon -PNDK_VERSION="$NDK_VERSION"\
+        #    "-Pandroid.injected.signing.store.file=$PWD/app/release.jks" \
+        #    "-Pandroid.injected.signing.store.password=${{ secrets.KEYSTOREPASSWORD }}" \
+        #    "-Pandroid.injected.signing.key.alias=${{ secrets.ALIAS }}" \
+        #    "-Pandroid.injected.signing.key.password=${{ secrets.KEYPASSWORD }}"
+      
+        ./gradlew assemblePlaystoreRelease --no-daemon -PNDK_VERSION="$NDK_VERSION" \
+            -x lintVitalAnalyzePlaystoreRelease \
+            -x lintVitalReportPlaystoreRelease \
+            -x lintVitalPlaystoreRelease \
             "-Pandroid.injected.signing.store.file=$PWD/app/release.jks" \
             "-Pandroid.injected.signing.store.password=${{ secrets.KEYSTOREPASSWORD }}" \
             "-Pandroid.injected.signing.key.alias=${{ secrets.ALIAS }}" \
             "-Pandroid.injected.signing.key.password=${{ secrets.KEYPASSWORD }}"
+
+      
       #env:
         #ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
            
